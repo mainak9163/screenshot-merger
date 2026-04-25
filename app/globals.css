@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f3efe5;
+  --foreground: #1f2937;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-strong: rgba(255, 255, 255, 0.92);
+  --border: rgba(31, 41, 55, 0.12);
+  --accent: #0f766e;
+  --accent-strong: #134e4a;
+  --muted: #5b6472;
+  --shadow: 0 30px 70px rgba(28, 37, 54, 0.12);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Segoe UI", "Trebuchet MS", "Helvetica Neue", sans-serif;
+  --font-mono: "Cascadia Code", "Fira Code", "Consolas", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #101722;
+    --foreground: #ecf2ff;
+    --surface: rgba(18, 28, 44, 0.72);
+    --surface-strong: rgba(20, 31, 50, 0.9);
+    --border: rgba(236, 242, 255, 0.12);
+    --accent: #34d399;
+    --accent-strong: #a7f3d0;
+    --muted: #9caec8;
+    --shadow: 0 30px 70px rgba(0, 0, 0, 0.32);
+  }
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(15, 118, 110, 0.16), transparent 28%),
+    radial-gradient(circle at right 18%, rgba(217, 119, 6, 0.14), transparent 24%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24), transparent 35%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: rgba(15, 118, 110, 0.22);
+}
+
+.glass-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+}
