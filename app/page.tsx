@@ -35,18 +35,6 @@ type DownloadState = {
   url: string;
 };
 
-function formatBytes(value: number) {
-  if (value < 1024) {
-    return `${value} B`;
-  }
-
-  if (value < 1024 * 1024) {
-    return `${(value / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 function fileFingerprint(file: File) {
   return `${file.name}-${file.size}-${file.lastModified}`;
 }
@@ -67,7 +55,7 @@ export default function Home() {
   const [isInspecting, setIsInspecting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [statusMessage, setStatusMessage] = useState(
-    "Drop screenshots here or pick a folder of article captures.",
+    "Add your screenshots to get started.",
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [downloadState, setDownloadState] = useState<DownloadState | null>(null);
@@ -84,12 +72,10 @@ export default function Home() {
     };
   }, [downloadState]);
 
-  const totalBytes = items.reduce((sum, item) => sum + item.file.size, 0);
   const estimatedPages = items.reduce(
     (sum, item) => sum + (item.analysis?.estimatedPages ?? 0),
     0,
   );
-  const analyzedCount = items.filter((item) => item.analysis).length;
 
   async function inspectFiles(newItems: ScreenshotItem[]) {
     if (!newItems.length) {
@@ -125,7 +111,7 @@ export default function Home() {
           })),
         );
         setStatusMessage(
-          `${payload.totals.count} screenshots ready. Estimated output: ${payload.totals.estimatedPages} PDF pages.`,
+          `${payload.totals.count} screenshots ready.`,
         );
       });
     } catch (error) {
@@ -154,7 +140,7 @@ export default function Home() {
       }));
 
     if (!freshItems.length) {
-      setStatusMessage("Those screenshots are already in the queue.");
+      setStatusMessage("Those screenshots are already added.");
       return;
     }
 
@@ -162,7 +148,7 @@ export default function Home() {
 
     startTransition(() => {
       setItems((currentItems) => [...currentItems, ...freshItems]);
-      setStatusMessage(`Added ${freshItems.length} new screenshots. Analyzing now...`);
+      setStatusMessage(`Added ${freshItems.length} screenshot${freshItems.length > 1 ? "s" : ""}.`);
     });
 
     await inspectFiles(freshItems);
@@ -203,7 +189,7 @@ export default function Home() {
   function reverseItems() {
     startTransition(() => {
       setItems((currentItems) => [...currentItems].reverse());
-      setStatusMessage("Screenshot order reversed. The PDF will follow this new order.");
+      setStatusMessage("Screenshot order updated.");
     });
   }
 
@@ -220,7 +206,7 @@ export default function Home() {
     setItems([]);
     setErrorMessage(null);
     setDownloadState(null);
-    setStatusMessage("Queue cleared. Add a new batch whenever you are ready.");
+    setStatusMessage("Add your screenshots to get started.");
   }
 
   async function exportPdf() {
@@ -235,7 +221,7 @@ export default function Home() {
       URL.revokeObjectURL(downloadState.url);
       setDownloadState(null);
     }
-    setStatusMessage("Building your PDF on the server...");
+    setStatusMessage("Preparing your PDF...");
 
     try {
       const formData = new FormData();
@@ -255,7 +241,7 @@ export default function Home() {
         throw new Error(payload?.error ?? "Could not export the PDF.");
       }
 
-      setStatusMessage("Server finished. Preparing the browser download...");
+      setStatusMessage("Finalizing your download...");
       const blob = await response.blob();
       const disposition = response.headers.get("Content-Disposition");
       const fallbackName = "merged-screenshot-notes.pdf";
@@ -271,7 +257,7 @@ export default function Home() {
       anchor.click();
       anchor.remove();
       setStatusMessage(
-        `PDF ready. ${items.length} screenshots were exported in the order shown. If the download did not start, use the manual link below.`,
+        "Your PDF is ready.",
       );
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Could not export the PDF.");
@@ -285,17 +271,12 @@ export default function Home() {
       <section className="glass-panel overflow-hidden rounded-[2rem]">
         <div className="grid gap-6 px-6 py-8 lg:grid-cols-[1.15fr_0.85fr] lg:px-10 lg:py-10">
           <div className="space-y-5">
-            <div className="inline-flex items-center rounded-full border border-black/10 bg-white/70 px-4 py-1 text-sm text-[var(--muted)] dark:border-white/10 dark:bg-white/5">
-              Next.js route handlers + server-side PDF export
-            </div>
             <div className="space-y-4">
               <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-                Merge article screenshots into a readable notes PDF.
+                Turn screenshots into a clean, readable PDF.
               </h1>
               <p className="max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg">
-                The backend trims empty page margins, scales each capture to the
-                printable width, and splits tall screenshots across A4 pages so the
-                text stays readable.
+                Upload your screenshots, arrange them in order, and export them as a polished notes PDF.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -316,23 +297,18 @@ export default function Home() {
               </button>
             </div>
             <p className="text-sm text-[var(--muted)]">
-              Best input: PNG or JPG screenshots of article sections taken in reading
-              order.
+              PNG, JPG, and WEBP files are supported.
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
             <div className="rounded-[1.5rem] border border-black/10 bg-white/80 p-5 dark:border-white/10 dark:bg-white/5">
               <p className="text-sm text-[var(--muted)]">Screenshots</p>
               <p className="mt-3 text-3xl font-semibold">{items.length}</p>
             </div>
             <div className="rounded-[1.5rem] border border-black/10 bg-white/80 p-5 dark:border-white/10 dark:bg-white/5">
-              <p className="text-sm text-[var(--muted)]">Estimated PDF pages</p>
+              <p className="text-sm text-[var(--muted)]">Pages</p>
               <p className="mt-3 text-3xl font-semibold">{estimatedPages || "—"}</p>
-            </div>
-            <div className="rounded-[1.5rem] border border-black/10 bg-white/80 p-5 dark:border-white/10 dark:bg-white/5">
-              <p className="text-sm text-[var(--muted)]">Queue size</p>
-              <p className="mt-3 text-3xl font-semibold">{formatBytes(totalBytes)}</p>
             </div>
           </div>
         </div>
@@ -372,10 +348,9 @@ export default function Home() {
       >
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-2xl font-semibold">Queue</h2>
+            <h2 className="text-2xl font-semibold">Screenshots</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-              Arrange screenshots in reading order. The backend keeps this order when
-              it builds the final PDF.
+              Arrange your screenshots in the order you want them to appear.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -406,7 +381,7 @@ export default function Home() {
         </div>
 
         <div className="mt-5 rounded-2xl border border-black/8 bg-white/70 p-4 text-sm text-[var(--muted)] dark:border-white/10 dark:bg-white/5">
-          {isInspecting ? "Analyzing screenshots on the server..." : statusMessage}
+          {isInspecting ? "Checking your screenshots..." : statusMessage}
         </div>
 
         {errorMessage ? (
@@ -423,16 +398,16 @@ export default function Home() {
               download={downloadState.fileName}
               className="underline underline-offset-4"
             >
-              Click here if your browser did not start the PDF download automatically.
+              Download the PDF here if it did not start automatically.
             </a>
           </div>
         ) : null}
 
         {!items.length ? (
           <div className="mt-6 rounded-[1.75rem] border border-black/8 bg-white/55 px-6 py-16 text-center dark:border-white/10 dark:bg-white/5">
-            <p className="text-lg font-medium">No screenshots in the queue yet.</p>
+            <p className="text-lg font-medium">No screenshots added yet.</p>
             <p className="mt-2 text-sm text-[var(--muted)]">
-              Drop files here, or use the add button to select screenshots from a folder.
+              Drop files here or use the add button to choose screenshots.
             </p>
           </div>
         ) : (
@@ -457,23 +432,14 @@ export default function Home() {
                     </span>
                     <h3 className="truncate text-lg font-semibold">{item.file.name}</h3>
                   </div>
-                  <p className="text-sm text-[var(--muted)]">
-                    Original size: {formatBytes(item.file.size)}
-                  </p>
                   {item.analysis ? (
                     <div className="flex flex-wrap gap-2 text-sm text-[var(--muted)]">
                       <span className="rounded-full border border-black/8 px-3 py-1 dark:border-white/10">
-                        {item.analysis.originalWidth} x {item.analysis.originalHeight}px
-                      </span>
-                      <span className="rounded-full border border-black/8 px-3 py-1 dark:border-white/10">
-                        trimmed to {item.analysis.trimmedWidth} x {item.analysis.trimmedHeight}px
-                      </span>
-                      <span className="rounded-full border border-black/8 px-3 py-1 dark:border-white/10">
-                        ~{item.analysis.estimatedPages} PDF pages
+                        {item.analysis.estimatedPages} page{item.analysis.estimatedPages > 1 ? "s" : ""}
                       </span>
                     </div>
                   ) : (
-                    <p className="text-sm text-[var(--muted)]">Waiting for server analysis...</p>
+                    <p className="text-sm text-[var(--muted)]">Preparing preview...</p>
                   )}
                 </div>
 
@@ -507,12 +473,6 @@ export default function Home() {
           </div>
         )}
       </section>
-
-      <footer className="px-1 pb-4 text-sm text-[var(--muted)]">
-        {analyzedCount === items.length && items.length
-          ? "All screenshots are analyzed and ready for export."
-          : "Server analysis updates as you add screenshots."}
-      </footer>
     </main>
   );
 }
